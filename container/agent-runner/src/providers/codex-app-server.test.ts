@@ -82,6 +82,7 @@ describe('Codex config TOML', () => {
         '[mcp_servers.nanoclaw]',
         'required = true',
         'command = "bun"',
+        'env_vars = ["HTTPS_PROXY", "HTTP_PROXY", "ALL_PROXY", "NO_PROXY", "https_proxy", "http_proxy", "all_proxy", "no_proxy"]',
         'args = ["run", "/app/src/mcp-tools/index.ts"]',
         '[mcp_servers.nanoclaw.env]',
         'FOO = "bar"',
@@ -209,14 +210,40 @@ describe('Codex config TOML', () => {
 
     const content = fs.readFileSync(path.join(tmpHome, '.codex', 'config.toml'), 'utf-8');
     expect(content).toContain(
-      'command = "/workspace/agent/plugins/sdr/run.js"\n' +
-        'cwd = "/workspace/agent/plugin-data/sdr"\n' +
-        'args = ["--flag"]\n' +
-        '[mcp_servers.probe.env]',
+      'cwd = "/workspace/agent/plugin-data/sdr"\n' + 'args = ["--flag"]\n' + '[mcp_servers.probe.env]',
     );
     const plainTable = content.split('[mcp_servers.plain]')[1].split('[mcp_servers.')[0];
     expect(plainTable).toContain('command = "bun"');
     expect(plainTable).not.toContain('cwd =');
+  });
+
+  it('forwards gateway proxy variables to all stdio MCP children without writing their values', () => {
+    tmpHome = fs.mkdtempSync(path.join(os.tmpdir(), 'codex-home-'));
+    process.env.HOME = tmpHome;
+    const previous = process.env.HTTPS_PROXY;
+    process.env.HTTPS_PROXY = 'http://agent-proxy-credential@example.test:10255';
+    try {
+      writeCodexConfigToml(
+        {
+          bigquery: { command: 'node', args: ['/arbitrary-plugin/bigquery/server.mjs'] },
+          github_change: { command: 'node', args: ['/another-plugin/server.mjs'] },
+          http_only: { type: 'http', url: 'https://mcp.example.test/mcp' },
+        },
+        MEMORY_SESSION_HOOK,
+      );
+      const content = fs.readFileSync(path.join(tmpHome, '.codex', 'config.toml'), 'utf8');
+      for (const name of ['bigquery', 'github_change']) {
+        const table = content.split(`[mcp_servers.${name}]`)[1].split('[mcp_servers.')[0];
+        expect(table).toContain('env_vars = ["HTTPS_PROXY", "HTTP_PROXY", "ALL_PROXY", "NO_PROXY"');
+        expect(table).not.toContain('OPENAI_API_KEY');
+        expect(table).not.toContain('ONECLI_API_KEY');
+      }
+      expect(content).not.toContain('agent-proxy-credential');
+      expect(content.split('[mcp_servers.http_only]')[1]).not.toContain('env_vars');
+    } finally {
+      if (previous === undefined) delete process.env.HTTPS_PROXY;
+      else process.env.HTTPS_PROXY = previous;
+    }
   });
 
   it('quotes non-bare server names and env keys so they cannot open new tables', () => {
