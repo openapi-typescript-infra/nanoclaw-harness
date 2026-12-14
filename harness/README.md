@@ -13,8 +13,9 @@ named channels/users, model profiles, integration choices, and enabled workflows
 the deployment inputs. This is the preferred path for a new company.
 
 This is a local NanoClaw fork with Slack, Codex, and OneCLI installed from
-upstream's feature payloads. `upstream.json` records the revisions. It has not
-been connected to a Slack workspace, ChatGPT account, Linux VM, or iOS project.
+upstream's feature payloads. `upstream.json` records the revisions.
+The current baseline is NanoClaw `v2026.11.0`; see [the upgrade notes](UPGRADING.md)
+for deployment checks and rollback. This starter has not been connected to a Slack workspace, ChatGPT account, Linux VM, or iOS project.
 
 Verified locally on October 28, 2026: coordinator and Codex-enabled agent images
 built for Linux arm64; five harness tests passed on the host and in the

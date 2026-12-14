@@ -1,7 +1,8 @@
 {
   "repository": "https://github.com/nanocoai/nanoclaw",
-  "main": "acc2b1c8f52a954368cfaf04b61c32f9a1efc280",
-  "channels": "bf7e18226efaad2c083ca9cfa7faf8db76e082bf",
-  "codexCli": "0.162.1",
-  "gateway": "onecli 1.45.0"
+  "main": "3307c3e033ef3489705dfa5075553b5452baa7d9",
+  "channels": "4a036385bd39308a9b42cece00452fe6db3c526c",
+  "codexCli": "0.169.0",
+  "gateway": "onecli 1.45.0",
+  "release": "v2026.11.0"
 }
