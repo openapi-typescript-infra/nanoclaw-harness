@@ -172,7 +172,10 @@ and the already-materialized source.
 
 1. Place this prepared checkout at the company YAML's `deployment.root`
    (default `/opt/company-agent`) on the dedicated VM. Install
-   Docker, Node and pnpm, then install frozen dependencies and build the host.
+   Docker with Compose v2 and Buildx, Node and pnpm, then install frozen
+   dependencies and build the host. Check `docker buildx version` before building:
+   the agent Dockerfile uses BuildKit cache mounts. Ubuntu's `docker.io` and
+   `docker-compose-v2` packages alone do not install the `docker-buildx` package.
    The checkout must remain available: NanoClaw bind-mounts runner source into
    agent containers. Keep coordinator and host checkout at the same revision.
 2. Run `pnpm run company:init`, fill in `harness/company.local.yaml`, then run
@@ -184,9 +187,15 @@ and the already-materialized source.
    at Slack's app management page, install it,
    and create an app-level token with `connections:write`. Store the `xoxb-` bot
    token and `xapp-` app token in `.env`. Invite the bot to the configured channels.
-4. On the VM, run the installed gateway setup, followed by provider login:
+4. Install the host Codex CLI version pinned in the agent tool manifest and put
+   the setup user's local executable directory on its path. Then run the
+   installed gateway setup, followed by provider login:
 
    ```sh
+   CODEX_VERSION=$(node -p "require('./container/cli-tools.json').find(tool => tool.name === '@openai/codex').version")
+   npm install -g --prefix "$HOME/.local" "@openai/codex@$CODEX_VERSION"
+   export PATH="$HOME/.local/bin:$PATH"
+   codex --version
    node --import tsx .claude/skills/add-onecli/scripts/setup.ts
    node --import tsx setup/index.ts --step provider-auth codex
    ```
@@ -207,10 +216,19 @@ and the already-materialized source.
    ./container/build.sh
    mkdir -p data groups logs store
    docker compose --env-file harness/generated/deployment.env -f harness/compose.yaml build
+   pnpm run migrate
+   pnpm exec tsx scripts/upgrade-state.ts set
    docker compose --env-file harness/generated/deployment.env -f harness/compose.yaml up -d
    docker compose --env-file harness/generated/deployment.env -f harness/compose.yaml logs --tail 80 coordinator
    pnpm run harness:provision harness/company.local.yaml
    ```
+
+   Stamp the installation record only after the configuration checks, image
+   builds and migrations succeed. This records the validated deployment for
+   NanoClaw's startup integrity check; it is not a repair for a failed setup.
+   Exported container builds may have no Git metadata; the supported recovery
+   behavior is described in [upgrade recovery](../docs/upgrade-recovery.md).
+   Never replace an existing installation record just to silence a startup error.
 
    The generated deployment settings supply `NANOCLAW_ROOT`; the runtime env
    template supplies `NANOCLAW_TEMPLATES_DIR`. Keep existing `.env` values in sync
