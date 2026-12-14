@@ -81,6 +81,9 @@ Those checks remain in source for upstream maintenance; the fork tests its
 installed Slack/Codex/OneCLI code through the host/runtime suites and builds its
 own images rather than claiming upstream publisher verification.
 
-`Label PR` uses `pull_request_target`, so its workflow changes only take effect
-after merging into the base branch. Its earlier startup failure may remain on
-this PR; the guard does not rewrite the base branch or repository permissions.
+The inherited `Label PR` workflow used `pull_request_target`. GitHub blocks that
+privileged trigger by default on public repositories before evaluating job guards.
+This fork changes it to an ordinary `pull_request` event and leaves the label job
+guarded to upstream; no Actions security policy is relaxed. The old base-branch
+workflow can still produce a startup failure on this PR until the change merges.
+That is a repository-policy failure, separate from the passing application checks.
