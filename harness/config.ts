@@ -21,6 +21,7 @@ export interface Job {
   sink: { kind: 'thread' } | { kind: 'channel'; channel: string };
   macos?: { url: string; recipes: string[]; hostProfile?: string };
   githubReview?: { repositories: string[] };
+  githubChange?: { repositories: string[] };
 }
 export interface Config {
   version: 1;
@@ -96,7 +97,18 @@ export function validateConfig(input: unknown): Config {
   const ids = new Set<string>();
   const bindings = new Set<string>();
   for (const j of c.jobs) {
-    keys(j, ['id', 'inference', 'playbook', 'skills', 'members', 'triggers', 'sink', 'macos', 'githubReview']);
+    keys(j, [
+      'id',
+      'inference',
+      'playbook',
+      'skills',
+      'members',
+      'triggers',
+      'sink',
+      'macos',
+      'githubReview',
+      'githubChange',
+    ]);
     if (j.inference !== undefined) validateInference(j.inference);
     ensure(typeof j.id === 'string' && slug.test(j.id) && !ids.has(j.id), 'Invalid or duplicate job ID');
     ids.add(j.id);
@@ -147,14 +159,33 @@ export function validateConfig(input: unknown): Config {
         'Invalid macOS recipes',
       );
     }
+    if (j.githubChange) {
+      keys(j.githubChange, ['repositories']);
+      ensure(j.playbook === 'implement-change.md', `${j.id}: GitHub write access requires implement-change`);
+      ensure(!j.githubReview, `${j.id}: review and change access must use separate jobs`);
+      ensure(
+        Array.isArray(j.githubChange.repositories) &&
+          j.githubChange.repositories.length > 0 &&
+          j.githubChange.repositories.every(
+            (repo) => typeof repo === 'string' && /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(repo),
+          ),
+        `${j.id}: invalid GitHub change repository allowlist`,
+      );
+      ensure(
+        new Set(j.githubChange.repositories.map((repo) => repo.toLowerCase())).size ===
+          j.githubChange.repositories.length,
+        `${j.id}: duplicate GitHub change repositories`,
+      );
+    } else
+      ensure(j.playbook !== 'implement-change.md', `${j.id}: implementation requires a GitHub repository allowlist`);
     if (j.githubReview) {
       keys(j.githubReview, ['repositories']);
       ensure(j.playbook === 'pr-review.md', `${j.id}: GitHub review access is only supported by pr-review`);
       ensure(
         Array.isArray(j.githubReview.repositories) &&
           j.githubReview.repositories.length > 0 &&
-          j.githubReview.repositories.every((repo) =>
-            typeof repo === 'string' && /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(repo),
+          j.githubReview.repositories.every(
+            (repo) => typeof repo === 'string' && /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(repo),
           ),
         `${j.id}: invalid GitHub repository allowlist`,
       );

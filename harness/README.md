@@ -46,6 +46,8 @@ flowchart LR
   N --> S
 ```
 
+For implementation tasks and draft PRs, see [GitHub authoring](GITHUB-AUTHORING.md).
+
 ## What works in this starter
 
 - Company YAML centralizes names, Slack access, inference profiles, business

@@ -310,14 +310,20 @@ export function inspectCompany(c: Company): Check[] {
           `${loc}.integrations`,
           `Connector ${name} (${integration.provider}) is not implemented; it cannot be enabled by configuration alone`,
         );
-      if (integration.provider === 'github' && job.preset !== 'pr-review')
-        add('error', `${loc}.integrations`, 'GitHub source access is only available to the read-only PR review workflow');
+      if (integration.provider === 'github' && !['pr-review', 'implement-change'].includes(job.preset))
+        add('error', `${loc}.integrations`, 'GitHub source access requires a PR review or implementation workflow');
     }
     if (
-      job.preset === 'pr-review' &&
-      !job.integrations.some((name) => c.integrations[name].provider === 'github' && Object.keys(c.integrations[name].resources).length)
+      ['pr-review', 'implement-change'].includes(job.preset) &&
+      !job.integrations.some(
+        (name) => c.integrations[name].provider === 'github' && Object.keys(c.integrations[name].resources).length,
+      )
     )
-      add('error', `${loc}.integrations`, 'PR review requires at least one configured GitHub repository');
+      add(
+        'error',
+        `${loc}.integrations`,
+        `${job.preset === 'pr-review' ? 'PR review' : 'Implementation'} requires at least one configured GitHub repository`,
+      );
     if (job.worker && /(^|\.)example\.com$/.test(new URL(c.workers[job.worker].url).hostname))
       add('error', `workers.${job.worker}.url`, 'Replace the example worker hostname');
   }
@@ -364,9 +370,9 @@ export function resolveCompany(c: Company): Config {
         triggers: [job.trigger.kind === 'schedule' ? job.trigger : { ...job.trigger, channel }],
         sink: job.trigger.kind === 'schedule' ? { kind: 'channel', channel } : { kind: 'thread' },
         ...(job.worker ? { macos: c.workers[job.worker] } : {}),
-        ...(job.preset === 'pr-review'
+        ...(['pr-review', 'implement-change'].includes(job.preset)
           ? {
-              githubReview: {
+              [job.preset === 'pr-review' ? 'githubReview' : 'githubChange']: {
                 repositories: job.integrations.flatMap((name) =>
                   c.integrations[name].provider === 'github' ? Object.values(c.integrations[name].resources) : [],
                 ),
