@@ -19,6 +19,8 @@ on:
     - cron: '0 7 * * *'
   workflow_dispatch:
 
+# Upstream maintenance requires NanoClaw registry history, publisher access,
+# or upstream triage labels. The company fork validates its installed stack in CI.
 jobs:
   # Before every stale run, remove the triage label (and `stale`) from any
   # labelled item whose author answered after the label went on: a comment,
@@ -29,6 +31,7 @@ jobs:
   # The stale job needs this one, so if it fails nothing is marked or closed
   # that day.
   answered:
+    if: github.repository == 'nanocoai/nanoclaw'
     runs-on: ubuntu-26.04
     permissions:
       issues: write
@@ -119,6 +122,7 @@ jobs:
             }
 
   stale:
+    if: github.repository == 'nanocoai/nanoclaw'
     needs: answered
     runs-on: ubuntu-26.04
     permissions:

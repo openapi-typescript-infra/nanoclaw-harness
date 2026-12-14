@@ -88,6 +88,33 @@ jobs:
         working-directory: container/agent-runner
         run: bun run test
 
+  # Build what this fork actually deploys. This needs no publisher credentials
+  # or upstream release tags, and also covers amd64 beyond the local arm64 build.
+  images:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - name: Build coordinator and run the company harness in Linux
+        run: |
+          docker compose -f harness/compose.yaml config --quiet
+          docker build -f harness/Dockerfile -t nanoclaw-harness:ci .
+          docker run --rm --network none --entrypoint node nanoclaw-harness:ci \
+            --import tsx --test harness/config.test.ts harness/company.test.ts harness/mac-worker.test.mjs
+      - name: Build agent and verify its Codex CLI and dependency label
+        shell: bash
+        run: |
+          set -euo pipefail
+          ./container/build.sh build ci
+          source setup/lib/install-slug.sh
+          agent_image="$(container_image_base):ci"
+          expected_codex=$(python3 -c 'import json; print(next(t["version"] for t in json.load(open("container/cli-tools.json")) if t["name"] == "@openai/codex"))')
+          test "$(docker run --rm --network none --entrypoint codex "$agent_image" --version)" = "codex-cli $expected_codex"
+          expected_lock=$(sha256sum container/agent-runner/bun.lock | cut -d' ' -f1)
+          test "$(docker image inspect --format '{{index .Config.Labels "dev.nanoclaw.agent-runner-lock-sha256"}}' "$agent_image")" = "$expected_lock"
+
   iron-front:
     runs-on: ubuntu-26.04
     permissions:
@@ -156,7 +183,7 @@ jobs:
   # Repository rules require exact `ci`; always run it so matrix failures remain blocking.
   ci:
     if: always()
-    needs: [checks, test, container-test, iron-front, skill-pins]
+    needs: [checks, test, container-test, images, iron-front, skill-pins]
     permissions: {}
     runs-on: ubuntu-26.04
     steps:
@@ -164,6 +191,7 @@ jobs:
           test "${{ needs.checks.result }}" = success
           test "${{ needs.test.result }}" = success
           test "${{ needs.container-test.result }}" = success
+          test "${{ needs.images.result }}" = success
           test "${{ needs.iron-front.result }}" = success
           test "${{ needs.skill-pins.result }}" = success
 
@@ -174,7 +202,7 @@ jobs:
   gate:
     name: gate
     if: always()
-    needs: [checks, test, container-test, iron-front, skill-pins, ci]
+    needs: [checks, test, container-test, images, iron-front, skill-pins, ci]
     permissions: {}
     runs-on: ubuntu-26.04
     timeout-minutes: 5
@@ -184,6 +212,7 @@ jobs:
           test "${{ needs.checks.result }}" = success
           test "${{ needs.test.result }}" = success
           test "${{ needs.container-test.result }}" = success
+          test "${{ needs.images.result }}" = success
           test "${{ needs.ci.result }}" = success
           test "${{ needs.iron-front.result }}" = success
           test "${{ needs.skill-pins.result }}" = success

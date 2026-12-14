@@ -19,11 +19,14 @@ on:
 permissions:
   contents: read
 
+# Upstream maintenance requires NanoClaw registry history, publisher access,
+# or upstream triage labels. The company fork validates its installed stack in CI.
 jobs:
   # The skill matrix below is written out so every skill job starts at once
   # instead of waiting for a discovery job. This guard keeps the list honest:
   # red when a skill directory appears or changes without the matrix following.
   discover:
+    if: github.repository == 'nanocoai/nanoclaw'
     runs-on: ubuntu-26.04
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
@@ -46,6 +49,7 @@ jobs:
           fi
 
   test:
+    if: github.repository == 'nanocoai/nanoclaw'
     runs-on: ubuntu-26.04
     timeout-minutes: 20
     strategy:
@@ -106,6 +110,7 @@ jobs:
         run: pnpm exec tsx scripts/test-registry-skills.ts "${{ matrix.skill }}"
 
   combined-providers:
+    if: github.repository == 'nanocoai/nanoclaw'
     runs-on: ubuntu-26.04
     timeout-minutes: 20
     steps:
@@ -127,6 +132,7 @@ jobs:
         run: pnpm exec tsx scripts/test-registry-skills.ts --combined-providers
 
   pre-contract-providers:
+    if: github.repository == 'nanocoai/nanoclaw'
     runs-on: ubuntu-26.04
     timeout-minutes: 20
     steps:
@@ -146,6 +152,7 @@ jobs:
         run: pnpm exec tsx scripts/test-registry-skills.ts --pre-contract-providers
 
   old-provider-refresh:
+    if: github.repository == 'nanocoai/nanoclaw'
     runs-on: ubuntu-26.04
     timeout-minutes: 20
     strategy:
@@ -191,6 +198,7 @@ jobs:
         run: pnpm exec tsx scripts/test-registry-skills.ts --old-provider-refresh 99283f3e274b2b1dae47b141ac4f11f56ad8eb2d ${{ matrix.skills }}
 
   provider-payload-switch:
+    if: github.repository == 'nanocoai/nanoclaw'
     runs-on: ubuntu-26.04
     timeout-minutes: 20
     steps:
@@ -215,6 +223,7 @@ jobs:
   # combined-channels and old-channel-refresh stay out of `registry gate` until
   # they have a green track record: a red channels tip must not block every main PR.
   combined-channels:
+    if: github.repository == 'nanocoai/nanoclaw'
     runs-on: ubuntu-26.04
     timeout-minutes: 30
     steps:
@@ -236,6 +245,7 @@ jobs:
         run: pnpm exec tsx scripts/test-registry-skills.ts --combined-channels
 
   old-channel-refresh:
+    if: github.repository == 'nanocoai/nanoclaw'
     runs-on: ubuntu-26.04
     timeout-minutes: 30
     steps:
@@ -260,7 +270,7 @@ jobs:
         run: pnpm exec tsx scripts/test-registry-skills.ts --old-channel-refresh 7203e00dc271cc2ea9ea84bb130731b8ca00319e
 
   provider-promotion:
-    if: always()
+    if: always() && github.repository == 'nanocoai/nanoclaw'
     needs: [test, combined-providers, pre-contract-providers, old-provider-refresh, provider-payload-switch]
     runs-on: ubuntu-26.04
     steps:
@@ -275,12 +285,12 @@ jobs:
   # The one check the main ruleset will require from this workflow, in the
   # shape of `gate` in ci.yml. It needs every job above, provider-promotion
   # included, so the older verdict and this one cannot disagree. if: always()
-  # because a skipped required check is not a failed one. Nothing in this
-  # workflow is conditional on the event: every job runs on pull_request, push
-  # and workflow_dispatch alike, so only `success` passes and a skip fails.
+  # because a skipped required check is not a failed one. Within the upstream
+  # repository every job runs on each supported event; only success passes.
+  # The entire registry workflow is intentionally skipped in company forks.
   registry-gate:
     name: registry gate
-    if: always()
+    if: always() && github.repository == 'nanocoai/nanoclaw'
     needs: [discover, test, combined-providers, pre-contract-providers, old-provider-refresh, provider-payload-switch, provider-promotion]
     permissions: {}
     runs-on: ubuntu-26.04

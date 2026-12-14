@@ -26,8 +26,11 @@ on:
 permissions:
   contents: read
 
+# Upstream maintenance requires NanoClaw registry history, publisher access,
+# or upstream triage labels. The company fork validates its installed stack in CI.
 jobs:
   verify:
+    if: github.repository == 'nanocoai/nanoclaw'
     runs-on: ubuntu-26.04
     permissions:
       contents: read

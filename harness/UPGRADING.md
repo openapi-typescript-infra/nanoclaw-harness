@@ -62,3 +62,25 @@ password synchronized with its saved gateway environment; reverting source does
 not require reverting password hardening. Verify a real Slack/Codex exchange
 before resuming schedules. Do not stamp an installation record to bypass a failed
 migration or startup-integrity check.
+
+## CI in this repository
+
+The `CI` workflow validates the installed company stack: full host tests on Node
+22/24, runtime tests, typechecks, harness tests and template compilation,
+dependency pins, and coordinator/agent image builds with smoke checks. Image
+builds run on Linux amd64; the initial upgrade was also built locally on arm64.
+Both `ci` and `gate` require successful image builds and never accept skipped
+required jobs as success. These checks do not require company credentials.
+
+Upstream-only registry, published-image verification, labeling, and stale-triage
+jobs are guarded to `nanocoai/nanoclaw`. Registry tests install every optional
+provider/channel and fetch upstream historical commits from `origin`; this
+snapshot-based company repository has no registry branches or upstream history.
+The publisher verifier expects NanoClaw release tags and its private ECR role.
+Those checks remain in source for upstream maintenance; the fork tests its
+installed Slack/Codex/OneCLI code through the host/runtime suites and builds its
+own images rather than claiming upstream publisher verification.
+
+`Label PR` uses `pull_request_target`, so its workflow changes only take effect
+after merging into the base branch. Its earlier startup failure may remain on
+this PR; the guard does not rewrite the base branch or repository permissions.
