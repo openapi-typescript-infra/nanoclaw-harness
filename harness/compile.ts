@@ -64,6 +64,13 @@ export function compile(config: Config, root: string, output: string) {
         },
       };
     }
+    if (job.githubChange)
+      mcpServers.github_change = {
+        type: 'stdio',
+        command: 'node',
+        args: ['${PLUGIN_ROOT}/skills/github-change/server.mjs'],
+        env: { GITHUB_ALLOWED_REPOSITORIES: job.githubChange.repositories.join(','), NODE_USE_ENV_PROXY: '1' },
+      };
     if (job.githubReview)
       mcpServers.github_pr_review = {
         type: 'stdio',
@@ -75,7 +82,10 @@ export function compile(config: Config, root: string, output: string) {
         },
       };
     if (Object.keys(mcpServers).length)
-      put('mcp.json', JSON.stringify({ $schema: 'https://agent-plugins.org/schemas/1.0.0/mcp.schema.json', mcpServers }, null, 2));
+      put(
+        'mcp.json',
+        JSON.stringify({ $schema: 'https://agent-plugins.org/schemas/1.0.0/mcp.schema.json', mcpServers }, null, 2),
+      );
   }
   // Build into a sibling directory and validate using NanoClaw's own reader
   // before replacing generated templates. Hand-authored inputs live elsewhere.

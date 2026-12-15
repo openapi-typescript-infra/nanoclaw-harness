@@ -31,10 +31,10 @@ export const workflowCatalog = {
     description: 'GitHub pull request review delivered to Slack; optional explicit PR comment',
   },
   'implement-change': {
-    available: false,
-    playbook: '',
-    skills: [] as string[],
-    description: 'GitHub change-to-draft-PR flow is not implemented',
+    available: true,
+    playbook: 'implement-change.md',
+    skills: ['github-change'],
+    description: 'Implement an authorized change and open a draft GitHub pull request',
   },
 } as const;
 
