@@ -537,6 +537,12 @@ export function renderCodexConfigToml(plan: CodexConfigPlan): string {
     }
 
     lines.push(`command = ${tomlBasicString(config.command)}`);
+    // Codex filters the environment of stdio MCP children. Forward the
+    // session gateway by name for every server, without persisting proxy
+    // credentials or inheriting unrelated model/operator secrets.
+    lines.push(
+      'env_vars = ["HTTPS_PROXY", "HTTP_PROXY", "ALL_PROXY", "NO_PROXY", "https_proxy", "http_proxy", "all_proxy", "no_proxy"]',
+    );
     // Codex launches the stdio server in this directory natively (Stdio
     // transport `cwd`, present since before the pinned 0.138.0). Arrives
     // absolute — plugin-mcp.ts resolves the plugin fixed forms first.

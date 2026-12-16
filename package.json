@@ -14,7 +14,7 @@
     "company:build": "node --import tsx harness/company-cli.ts build",
     "harness:compile": "node --import tsx harness/compile.ts",
     "harness:provision": "node --import tsx harness/provision.ts",
-    "harness:test": "node --import tsx --test harness/config.test.ts harness/company.test.ts harness/mac-worker.test.mjs",
+    "harness:test": "node --import tsx --test harness/config.test.ts harness/company.test.ts harness/mac-worker.test.mjs harness/skills/github-change/server.test.mjs harness/github-app-credentials.test.mjs",
     "harness:typecheck": "tsc -p harness/tsconfig.json",
     "build": "tsc",
     "start": "node dist/index.js",

@@ -223,3 +223,26 @@ test('host-backed worker compiles the API v1 client and named host profile', () 
     assert.equal(mcp.mcpServers.macos.env.MAC_WORKER_TOKEN, 'placeholder');
     assert.match(fs.readFileSync(path.join(template, 'mac-client.mjs'), 'utf8'), /class CompanyHost/);
   }));
+
+test('implementation compiles separate repository-scoped tools and refuses missing repository access', () =>
+  temporary((dir) => {
+    const c = ready();
+    c.workflows.implement = {
+      enabled: true,
+      preset: 'implement-change',
+      access: 'team',
+      profile: 'deep',
+      integrations: ['source'],
+      channel: 'engineering',
+      trigger: { kind: 'pattern', pattern: '^implement\\b' },
+    };
+    assert.throws(() => resolveCompany(c), /Implementation requires/);
+    c.integrations.source.resources = { app: 'acme/app' };
+    const config = resolveCompany(c);
+    assert.deepEqual(config.jobs.find((j) => j.id === 'implement')?.githubChange, { repositories: ['acme/app'] });
+    buildCompany(c, root, dir);
+    const mcp = JSON.parse(fs.readFileSync(path.join(dir, 'templates/implement/mcp.json'), 'utf8'));
+    assert.equal(mcp.mcpServers.github_change.env.GITHUB_ALLOWED_REPOSITORIES, 'acme/app');
+    assert.equal(fs.existsSync(path.join(dir, 'templates/chat/mcp.json')), false);
+    assert.deepEqual(parseTemplate(path.join(dir, 'templates/implement')).report, []);
+  }));
